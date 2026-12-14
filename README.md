@@ -195,4 +195,9 @@ src/check.js        diagnostics + offline test with a recording
 recognizer/worker.py  analysis worker: Vosk speech (per language) or melody
 recognizer/melody.py  pitch tracking (YIN) + contour matching (DTW)
 deploy/             optional install script (Debian/Ubuntu) + systemd unit
+test/               tests: npm test (Node), python -m unittest discover -s test -p "test_*.py" (Python)
 ```
+
+## Security
+
+Found a vulnerability? Please report it privately, see [SECURITY.md](SECURITY.md).
