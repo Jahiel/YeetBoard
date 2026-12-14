@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Jahiel
 # Optional helper: installs Yeetboard on a Debian/Ubuntu-like system with systemd (x86_64 or arm64).
 # Usage:  cd YeetBoard && sudo ./deploy/install.sh
 set -euo pipefail

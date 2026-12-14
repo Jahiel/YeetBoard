@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Jahiel
+
 import { inspect } from 'node:util';
 
 const ts = () => new Date().toISOString().replace('T', ' ').slice(0, 19);

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Jahiel
+
 import { Client, Events, GatewayIntentBits, InteractionContextType, MessageFlags, REST, Routes } from 'discord.js';
 import { config } from './config.js';
 import { log } from './log.js';

@@ -201,3 +201,14 @@ test/               tests: npm test (Node), python -m unittest discover -s test 
 ## Security
 
 Found a vulnerability? Please report it privately, see [SECURITY.md](SECURITY.md).
+
+## License
+
+Copyright (C) 2026 Jahiel.
+
+YeetBoard is free software under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). You may use, study, modify and share it, provided that:
+
+- any copy or modified version you distribute stays under the AGPL-3.0, with its source code and this copyright notice;
+- if you run a **modified** version for other people (for example a public bot), you offer those users its source code.
+
+It comes with no warranty. Contributions are accepted under the same license. Sounds and speech models you add are not part of YeetBoard and keep their own licenses.

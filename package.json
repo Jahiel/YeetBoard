@@ -10,7 +10,7 @@
     "check": "node src/check.js",
     "test": "node --test"
   },
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "dependencies": {
     "@discordjs/voice": "^0.19.2",
     "@noble/ciphers": "^2.4.0",
