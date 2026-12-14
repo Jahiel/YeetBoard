@@ -15,9 +15,10 @@ describe('cleanName', () => {
     assert.equal(cleanName('  Game   over '), 'Game over');
     assert.equal(cleanName('Désert chant 2'), 'Désert chant 2');
     assert.equal(cleanName('it’s-ok_1.0'), "it's-ok_1.0");
+    assert.equal(cleanName('two\nlines'), 'two lines'); // line breaks become spaces
   });
   test('rejects anything that could leak into paths, markdown or mentions', () => {
-    for (const bad of ['', '   ', '../etc', '/abs', '.hidden', '@everyone', '<@123>', 'a*b', 'x\ny', 'a/b', 'a\\b',
+    for (const bad of ['', '   ', '../etc', '/abs', '.hidden', '@everyone', '<@123>', 'a*b', 'a/b', 'a\\b',
       'x'.repeat(MAX_NAME_LENGTH + 1), null, undefined, {}, ['a']]) {
       assert.equal(cleanName(bad), null, JSON.stringify(bad));
     }

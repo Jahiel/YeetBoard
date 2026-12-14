@@ -28,8 +28,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
-      # No lockfile yet; the optional native opus build is skipped (opusscript is used instead).
-      - run: npm install --omit=optional --no-audit --no-fund --ignore-scripts
+      # No lockfile yet. Install scripts are skipped: the optional native opus build is not needed (opusscript is used).
+      - run: npm install --no-audit --no-fund --ignore-scripts
       - name: Syntax check
         run: for f in src/*.js test/*.js; do node --check "$f"; done
       - run: npm test
