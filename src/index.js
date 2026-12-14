@@ -1,7 +1,7 @@
-import { Client, Events, GatewayIntentBits, REST, Routes } from 'discord.js';
+import { Client, Events, GatewayIntentBits, InteractionContextType, MessageFlags, REST, Routes } from 'discord.js';
 import { config } from './config.js';
 import { log } from './log.js';
-import { SoundLibrary } from './sounds.js';
+import { SoundLibrary, UserError } from './sounds.js';
 import { RecognizerPool } from './recognizer.js';
 import { GuildSession, speakerSessions } from './voice.js';
 import { commandData, handleAutocomplete, handleCommand } from './commands.js';
@@ -42,7 +42,11 @@ library.watch();
 recognizer.start();
 
 // ---- discord ----------------------------------------------------------------
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
+  // Whatever text ends up in a message (sound or channel names…), the bot never pings anyone.
+  allowedMentions: { parse: [], repliedUser: false },
+});
 const sessions = new Map(); // guildId -> GuildSession
 
 async function joinChannel(channel) {
@@ -56,9 +60,9 @@ async function joinChannel(channel) {
   sessions.set(channel.guild.id, session);
   try {
     await session.ready();
-  } catch (err) {
+  } catch {
     session.destroy();
-    throw new Error('voice connection timed out (check the bot has Connect + Speak permissions)');
+    throw new UserError('voice connection timed out (check the bot has Connect + Speak permissions)');
   }
   log.info(`[${channel.guild.name}] joined #${channel.name}`);
   return session;
@@ -71,7 +75,9 @@ async function registerCommands() {
     await rest.put(Routes.applicationGuildCommands(appId, config.guildId), { body: commandData });
     log.info(`Slash commands registered on guild ${config.guildId}`);
   } else {
-    await rest.put(Routes.applicationCommands(appId), { body: commandData });
+    // Global commands are offered in DMs too, where Discord applies no member permission: keep them server-only.
+    const body = commandData.map((c) => ({ ...c, contexts: [InteractionContextType.Guild] }));
+    await rest.put(Routes.applicationCommands(appId), { body });
     log.info('Slash commands registered globally (may take a while to appear)');
   }
 }
@@ -93,8 +99,13 @@ client.once(Events.ClientReady, async () => {
 client.on(Events.InteractionCreate, async (interaction) => {
   const ctx = { sessions, library, pool: recognizer, config, joinChannel };
   try {
-    if (interaction.isAutocomplete()) await handleAutocomplete(interaction, ctx);
+    // Servers only (in DMs, Discord checks no member permission), and only ours when DISCORD_GUILD_ID is set.
+    const allowed = interaction.inCachedGuild() && (!config.guildId || interaction.guildId === config.guildId);
+    if (interaction.isAutocomplete()) await (allowed ? handleAutocomplete(interaction, ctx) : interaction.respond([]));
+    else if (!interaction.isRepliable()) return;
+    else if (!allowed) await interaction.reply({ content: '❌ Not available here.', flags: MessageFlags.Ephemeral });
     else if (interaction.isChatInputCommand()) await handleCommand(interaction, ctx);
+    else await interaction.reply({ content: '❌ Unknown command.', flags: MessageFlags.Ephemeral });
   } catch (err) {
     log.error(`Interaction failed: ${err.stack ?? err}`);
   }

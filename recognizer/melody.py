@@ -14,6 +14,7 @@ References ("templates") are short recordings of someone humming the motif
 make detection much more reliable.
 """
 import math
+import os
 import re
 import subprocess
 
@@ -34,6 +35,7 @@ SCALES = (0.7, 0.85, 1.0, 1.18, 1.4)  # tempo range tried
 EVAL_EVERY = 12           # frames (~0.25 s)
 BUFFER_FRAMES = 600       # 12 s of history per speaker
 HOLD_EVALS = 3            # fire after ~0.75 s without a better alignment (or when the speaker stops)
+MAX_TEMPLATE_S = 30       # a reference is cut to this length (a 5 MB upload can hold hours of audio)
 
 
 # ---------------------------------------------------------------- pitch -----
@@ -142,28 +144,46 @@ NOTE_BASE = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
 
 def template_from_notes(spec, bpm=100, label="notes"):
     """'D4 F4 G4:2 A4' -> contour (durations in beats, default 1)."""
+    try:
+        bpm = float(bpm)
+    except (TypeError, ValueError):
+        bpm = math.nan
+    if not 20 <= bpm <= 400:
+        raise ValueError(f"{label}: bpm must be between 20 and 400")
     frames = []
     beat = 60.0 / bpm * FPS
     for tok in spec.split():
         m = NOTE_RE.match(tok)
         if not m:
-            raise ValueError(f"{label}: bad note '{tok}' (use e.g. C4, F#4, Bb3:2)")
+            raise ValueError(f"{label}: bad note '{tok[:20]}' (use e.g. C4, F#4, Bb3:2)")
         letter, acc, octave, dur = m.groups()
         midi = 12 * (int(octave) + 1) + NOTE_BASE[letter.lower()] + (1 if acc == "#" else -1 if acc == "b" else 0)
-        frames += [midi] * max(1, int(round(float(dur or 1) * beat)))
+        n = max(1, int(round(float(dur or 1) * beat)))
+        if len(frames) + n > MAX_TEMPLATE_S * FPS:   # checked before allocating: "C4:99999999" would eat the RAM
+            raise ValueError(f"{label}: longer than {MAX_TEMPLATE_S} s")
+        frames += [midi] * n
     return Template(np.array(frames, dtype=float), label)
 
 
-def load_audio(path):
-    pcm = subprocess.run(
-        ["ffmpeg", "-loglevel", "error", "-i", path, "-f", "s16le", "-ac", "1", "-ar", str(SR), "-"],
-        check=True, capture_output=True,
-    ).stdout
+def load_audio(path, max_s=MAX_TEMPLATE_S):
+    """Decode the first `max_s` seconds of an audio file to 16 kHz mono samples."""
+    name = os.path.basename(path)
+    try:
+        pcm = subprocess.run(
+            # -nostdin + DEVNULL: ffmpeg must never read our stdin, it carries the frames sent by the bot.
+            ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", path, "-t", str(max_s),
+             "-f", "s16le", "-ac", "1", "-ar", str(SR), "-"],
+            check=True, capture_output=True, stdin=subprocess.DEVNULL, timeout=60,
+        ).stdout
+    except subprocess.CalledProcessError:
+        raise ValueError(f"{name}: not a readable audio file") from None
+    except subprocess.TimeoutExpired:
+        raise ValueError(f"{name}: took too long to decode") from None
     return np.frombuffer(pcm, dtype=np.int16).astype(float)
 
 
 def template_from_file(path):
-    return Template(pitch_track(load_audio(path)), path.rsplit("/", 1)[-1])
+    return Template(pitch_track(load_audio(path)), os.path.basename(path))
 
 
 # --------------------------------------------------------------- matcher ----

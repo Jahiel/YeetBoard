@@ -10,6 +10,7 @@ import {
 } from '@discordjs/voice';
 import prism from 'prism-media';
 import { log } from './log.js';
+import { UserError } from './sounds.js';
 
 /** 48 kHz stereo s16le -> 16 kHz mono s16le (average of 3 frames x 2 channels). */
 export function downsample(pcm) {
@@ -154,7 +155,7 @@ export class GuildSession {
    * @returns Promise<Buffer> 16 kHz mono PCM
    */
   learn(userId, { maxS = 15, silenceS = 1.5, waitS = 20 } = {}) {
-    if (this.learning.has(userId)) return Promise.reject(new Error('already recording you'));
+    if (this.learning.has(userId)) return Promise.reject(new UserError('already recording you'));
     return new Promise((resolve, reject) => {
       const chunks = [];
       let first = 0;
@@ -169,7 +170,7 @@ export class GuildSession {
         if (!done && !idle && !this.destroyed) return;
         clearInterval(timer);
         this.learning.delete(userId);
-        if (!first) reject(new Error("I didn't hear anything (are you muted? is noise suppression eating your humming?)"));
+        if (!first) reject(new UserError("I didn't hear anything (are you muted? is noise suppression eating your humming?)"));
         else resolve(Buffer.concat(chunks));
       }, 200);
     });
@@ -185,7 +186,7 @@ export class GuildSession {
       if (!this.config.interrupt && this.player.state.status === AudioPlayerStatus.Playing) return false;
     }
     try {
-      const resource = createAudioResource(sound.filePath, { inlineVolume: true });
+      const resource = createAudioResource(sound.filePath, { inlineVolume: true, metadata: { name: sound.name } });
       resource.volume.setVolume(Math.max(0, Math.min(2, (sound.volume ?? 1) * this.config.masterVolume)));
       this.player.play(resource);
       this.lastPlayed.set(sound.name, now);
@@ -196,6 +197,13 @@ export class GuildSession {
       log.error(`[${this.guild.name}] cannot play ${sound.name}: ${err.message}`);
       return false;
     }
+  }
+
+  /** Stop playback if `name` is the sound playing (e.g. it is being removed). @returns true if it was */
+  stopSound(name) {
+    if (this.player.state.resource?.metadata?.name !== name) return false;
+    this.player.stop(true);
+    return true;
   }
 
   destroy() {

@@ -8,6 +8,10 @@ import { log } from './log.js';
 const AUDIO = 1;
 const END = 2;
 const CONFIG = 3;
+const EVENTS = new Set(['result', 'melody', 'melody_score']); // worker messages re-emitted as is
+
+/** Copy of a map received from a worker, without Object.prototype: a key like "constructor" is just a key. */
+const dict = (obj) => Object.assign(Object.create(null), obj);
 
 /** One Python worker process (recognizer/worker.py), auto-restarted. Emits every JSON message as 'message'. */
 class Worker extends EventEmitter {
@@ -34,6 +38,7 @@ class Worker extends EventEmitter {
       } catch {
         return log.warn(`[${this.label}] ${line}`);
       }
+      if (!msg || typeof msg !== 'object') return log.warn(`[${this.label}] ${line}`);
       if (msg.type === 'ready') {
         this.ready = true;
         this.restarts = 0;
@@ -95,7 +100,7 @@ export class RecognizerPool extends EventEmitter {
     super();
     this.config = config;
     this.speech = new Map(); // lang -> Worker
-    this.grammar = {}; // lang -> {active, missing}
+    this.grammar = Object.create(null); // lang -> {active, missing}
     this.melodyStatus = { loaded: {}, errors: [] };
     this.hasMelodies = false;
 
@@ -154,7 +159,7 @@ export class RecognizerPool extends EventEmitter {
    * @returns {Record<string, string>} display text -> reason
    */
   missingKeywords(library) {
-    const out = {};
+    const out = Object.create(null);
     for (const s of library.sounds) {
       for (const k of s.keywords) {
         if (k.lang && !this.speech.has(k.lang)) {
@@ -176,15 +181,17 @@ export class RecognizerPool extends EventEmitter {
   #onMessage(msg) {
     switch (msg.type) {
       case 'grammar':
-        this.grammar[msg.lang] = { active: msg.active, missing: msg.missing };
+        this.grammar[msg.lang] = { active: msg.active, missing: dict(msg.missing) };
         this.emit('status');
         break;
       case 'melody_config':
-        this.melodyStatus = { loaded: msg.loaded, errors: msg.errors };
+        this.melodyStatus = { loaded: dict(msg.loaded), errors: msg.errors };
         this.emit('status');
         break;
       default:
-        this.emit(msg.type, msg); // result, melody, melody_score
+        // Only known events: emitting e.g. "error" without a listener would crash the bot.
+        if (EVENTS.has(msg.type)) this.emit(msg.type, msg);
+        else log.warn(`Ignoring unknown worker message type ${String(JSON.stringify(msg.type)).slice(0, 40)}`);
     }
   }
 }

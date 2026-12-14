@@ -82,16 +82,16 @@ More languages? Add a model per language and list it in `VOSK_MODELS` (with the 
 
 | field | |
 |---|---|
-| `name` | unique id (used by `/play`) |
+| `name` | unique id (used by `/play`): 1–40 letters, digits, spaces and `- _ . '` |
 | `file` | path relative to `sounds/` — mp3, ogg, opus, wav, flac, m4a, webm |
-| `keywords` | words or phrases; case/punctuation ignored. Heard in every language that knows the words; prefix `en:` / `fr:` to restrict to one |
-| `melodies` | hummed/sung references (files under `sounds/`, usually made by `/learn`) or note lists like `"D4 F4 E4:0.5 D4:0.5 A3:2"` |
+| `keywords` | words or phrases; case/punctuation ignored. Heard in every language that knows the words; prefix `en:` / `fr:` to restrict to one. Max 20 per sound, 60 characters each |
+| `melodies` | hummed/sung references (files under `sounds/`, usually made by `/learn`) or note lists like `"D4 F4 E4:0.5 D4:0.5 A3:2"`. Max 10 per sound; only the first 30 s of a recording are used |
 | `melody_threshold` | optional, per-sound tune threshold (default `MELODY_THRESHOLD`) |
 | `volume` | optional, 0.1 – 2 (× `MASTER_VOLUME`) |
 | `cooldown` | optional seconds, default `DEFAULT_COOLDOWN` |
 | `enabled` | optional, `false` to disable |
 
-Or from Discord: `/addsound name:airhorn keywords:incroyable, en:no way file:<upload>`.
+Or from Discord: `/addsound name:airhorn keywords:incroyable, en:no way file:<upload>`. Uploads (`/addsound`, `/learn recording:`) must be real audio files in one of these formats, at most `MAX_UPLOAD_MB` (5 MB by default).
 
 ### French + English
 
@@ -135,6 +135,8 @@ Calibrating (do it once with your group):
 
 `/addsound`, `/learn`, `/forget`, `/removesound` require *Manage Server* by default; change it in Server Settings → Integrations.
 
+Commands only work in a server, never in DMs (Discord checks no permission there), and only in `DISCORD_GUILD_ID` when it is set. `/join` only goes to a voice channel the caller can join. `/removesound` stops the sound if it is playing, then deletes its audio file and learned tunes; `/forget` deletes the tunes. Only audio files inside `sounds/` that no other sound uses are ever deleted.
+
 `AUTO_JOIN_CHANNEL_ID` makes the bot join a channel at startup and come back whenever someone enters it; `AUTO_LEAVE` makes it leave 15 s after the last human.
 
 ## Tuning (`.env`)
@@ -153,6 +155,7 @@ Calibrating (do it once with your group):
 | `MELODY_MIN_STEADINESS` | 0.35 | raise if speech triggers tunes |
 | `LOG_MELODY_SCORES` | false | log tune distances to calibrate |
 | `MELODY_ENABLED` | true | turn the tune detector off to save CPU |
+| `MAX_UPLOAD_MB` | 5 | max size of an uploaded sound or recording (up to 25) |
 
 Latency is roughly `SILENCE_MS` + ~100–300 ms for keywords, ≈ 0.5–1 s after the end of a tune.
 
