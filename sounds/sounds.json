@@ -1,0 +1,17 @@
+{
+  "sounds": [
+    {
+      "name": "exemple",
+      "file": "exemple.mp3",
+      "keywords": ["incroyable", "c'est pas possible", "en:no way"],
+      "volume": 1.0,
+      "cooldown": 10
+    },
+    {
+      "name": "dune",
+      "file": "exemple.mp3",
+      "keywords": ["en:spice"],
+      "melodies": []
+    }
+  ]
+}
