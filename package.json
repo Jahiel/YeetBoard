@@ -7,7 +7,8 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node src/index.js",
-    "check": "node src/check.js"
+    "check": "node src/check.js",
+    "test": "node --test"
   },
   "license": "MIT",
   "dependencies": {
