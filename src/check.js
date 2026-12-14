@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Jahiel
+
 // Diagnostics + offline test.
 //   npm run check                        -> checks dependencies, models, sound base
 //   npm run check -- recording.mp3 [...] -> runs recordings through the same pipeline as live audio
